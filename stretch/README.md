@@ -1,6 +1,6 @@
 # Phần mở rộng
 
-Các điểm vào dưới đây là TODO chưa cài. Cách kiểm và tính điểm ở [STRETCH](../docs/STRETCH.md).
+Các điểm vào dưới đây đã được cài đầy đủ (S1–S14); bằng chứng nằm trong `results/stretch/` và các phép kiểm `tests/stretch/`. Cách kiểm và tính điểm ở [STRETCH](../docs/STRETCH.md).
 
 | Mã | Lệnh hoặc điểm vào | Bằng chứng |
 |---|---|---|

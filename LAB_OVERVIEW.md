@@ -47,4 +47,19 @@ Bài làm có sự hỗ trợ của AI (Claude Code), theo thông báo cho phép
 | CP4 | ✅ 8/8 test | `build_run_event` chỉ gắn output + `columnLineage` khi COMPLETE; `trace_impact` chỉ nhận run có đúng START → COMPLETE cùng job, khử cạnh trùng, tính coverage và phân CONFIRMED/POSSIBLE_IMPACT bằng hai lượt BFS | `results/lineage/{deck,full,hold}/` (deck 2/3, full 3/3) |
 | CP5 | ✅ 10/10 test | Regex email, di động VN, CCCD (kiểm mã tỉnh) với lookaround để lấy span độc lập (precision = recall = 1,0); `classify_columns`; PDP `decide` từ chối mặc định theo 5 lý do; PEP `read_orders` không chạy SQL khi deny; view che email `n***@domain`; gắn nhãn cột trong `customers.odcs.yaml` theo `docs/POLICY.md` | `results/pii.json`, `results/access.json` (2 allow / 6 deny), `results/audit.jsonl` |
 | CP6 | ✅ | `run.py test` 88 passed (26 stretch skipped), `run.py all` trả 0, `evaluate.py` **điểm D 85/85**, `submit-check` và `labkit` báo sẵn sàng nộp; viết `REPORT.md` (R1–R5) và `REFLECTION.md` | `results/score_public.json`, `submission/` |
-| Stretch | ☐ Chưa làm | | |
+| S1 | ✅ | GX 1.25.0 Checkpoint (pandas datasource → asset → batch → suite → ValidationDefinition) cho Q03–Q05 | `tests/stretch/test_s1_gx.py` |
+| S2 | ✅ | Chạy datacontract-cli 1.2.12 `breaking` và `ci --output-format junit` trên 3 ca CP3 với file DuckDB định dạng v1.4.0 | `results/stretch/dcc_parity.json`, `dcc_*.xml` |
+| S3 | ✅ | Rego từ chối mặc định, mã lý do theo thứ tự như PDP; `opa test` 6/6, khớp PDP 20/20 input | `policy/orders_authz.rego` |
+| S4 | ✅ | Phát lại 8 RunEvent ca full vào Marquez 0.51.1 (8 × HTTP 201), run ID 4 job khớp `events.jsonl` | `results/stretch/marquez_jobs.json` |
+| S5 | ✅ | Nháp ODCS từ 50 lần nhận (bỏ `delivery_note`), rà soát ra đủ 4 sai lệch, bản nháp hỏng → `INVALID_DRAFT` | `results/stretch/{orders.draft.odcs.yaml,draft_review.json}`, `results/llm_usage.jsonl` |
+| S6 | ✅ | Năm tín hiệu quan sát: volume, freshness, dải nền ±3σ, phân phối, SLO (so biên bằng `Fraction`) | `tests/stretch/test_s6_s8.py` |
+| S7 | ✅ | Cổng tập huấn luyện: feature đến sau mốc dự báo và đơn bị chia nhiều split → HOLD | như trên |
+| S8 | ✅ | Kế hoạch xóa theo BFS lineage: delete / retain_legal_hold / escalate kèm audit | `results/stretch/erasure_plan.json` |
+| S9 | ✅ | Đổi đơn vị km → m là major; trung vị lệch ×1000 → BLOCK | `tests/stretch/test_s9_s10.py` |
+| S10 | ✅ | Kiểm RACI một A, leo thang sự cố theo severity, hạn phản hồi, consumer cần báo | như trên, dùng trong REPORT R3 |
+| S11 | ✅ | RunEvent kiểu Airflow 3 (DAG/task, ParentRunFacet, JobTypeJobFacet), suy đồ thị task | `tests/stretch/test_s11_s14.py` |
+| S12 | ✅ | Chỉ huấn luyện từ Gold đã PUBLISH; tag `lineage.*`, dataset digest, facet `mlflow`; round-trip MLflow sqlite | như trên |
+| S13 | ✅ | Text exposition Prometheus 0.0.4 viết tay, thoát nhãn, không NaN, mốc thành công chỉ khi PASS/WARN | như trên |
+| S14 | ✅ | Retention từ `slaProperties`, kế hoạch keep/purge/legal hold, hồ sơ vi phạm ≥ 5 năm, hạn DSAR | như trên |
+
+Điểm cộng tối đa là +10; S5–S14 đã đủ vượt trần, S1–S4 làm thêm để đối chiếu với công cụ thật.

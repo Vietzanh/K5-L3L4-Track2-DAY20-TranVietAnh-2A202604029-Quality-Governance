@@ -7,6 +7,18 @@ Căn cứ (đọc docs/LEGAL_NOTES.md, không phải tư vấn pháp lý):
 - Nghị định 356/2025/NĐ-CP Điều 5 khoản 2–5: phản hồi 02 ngày làm việc, thực hiện trong 10/15/20 ngày.
 """
 
+from datetime import timedelta
+
+from lib.clock import parse_utc, utc
+
+
+def _add_years(moment, years):
+    try:
+        return moment.replace(year=moment.year + years)
+    except ValueError:  # 29/02 sang năm không nhuận
+        return moment.replace(year=moment.year + years, day=28)
+
+
 BREACH_MIN_YEARS = 5
 UNIT_DAYS = {"d": 1, "day": 1, "days": 1, "y": 365, "year": 365, "years": 365}
 # (thời hạn thực hiện, gia hạn tối đa) theo ngày, Điều 5 Nghị định 356/2025/NĐ-CP.
@@ -23,7 +35,19 @@ def contract_retention_days(contract: dict) -> dict:
     Trả {element: số ngày}; element thiếu thì dùng khóa "*". Đơn vị theo UNIT_DAYS
     (1 năm = 365 ngày, ghi rõ giả định). Đơn vị lạ thì ném ValueError.
     """
-    raise NotImplementedError("TODO S14: contract_retention_days")
+    result = {}
+    for prop in contract.get("slaProperties") or []:
+        if prop.get("property") != "retention":
+            continue
+        unit = str(prop.get("unit", "")).lower()
+        if unit not in UNIT_DAYS:
+            raise ValueError(f"Đơn vị retention lạ: {prop.get('unit')!r}")
+        value = prop.get("value")
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError("Giá trị retention phải là số nguyên không âm")
+        # Giả định: 1 năm = 365 ngày.
+        result[prop.get("element") or "*"] = value * UNIT_DAYS[unit]
+    return result
 
 
 def retention_plan(assets: list, now: str) -> list:
@@ -39,7 +63,36 @@ def retention_plan(assets: list, now: str) -> list:
     không sớm hơn remediated_at cùng ngày tháng của 5 năm sau. aggregate thiếu retention thì "keep"
     với expires_at None. expires_at dạng "...Z" hoặc None.
     """
-    raise NotImplementedError("TODO S14: retention_plan")
+    current = parse_utc(now)
+    plan = []
+    for asset in sorted(assets, key=lambda item: item["id"]):
+        days, kind = asset.get("retention_days"), asset.get("kind")
+        expires = None
+        if kind == "breach_record":
+            remediated = asset.get("remediated_at")
+            if days is None or not remediated:
+                action = "policy_violation"
+            else:
+                start = parse_utc(remediated)
+                minimum = _add_years(start, BREACH_MIN_YEARS)
+                expires = start + timedelta(days=days)
+                if expires < minimum:
+                    action, expires = "policy_violation", None  # lưu dưới 5 năm (NĐ 356 Điều 29)
+                else:
+                    action = None
+        elif days is None:
+            action = "keep" if kind == "aggregate" else "policy_violation"
+        else:
+            expires = parse_utc(asset["created_at"]) + timedelta(days=days)
+            action = None
+        if action is None:
+            if expires > current:
+                action = "keep"
+            else:
+                action = "retain_legal_hold" if asset.get("legal_hold") else "purge"
+        plan.append({"id": asset["id"], "action": action,
+                     "expires_at": utc(expires) if expires is not None else None})
+    return plan
 
 
 def dsar_deadlines(request_type: str, received_at: str, holidays: list | None = None,
@@ -50,4 +103,15 @@ def dsar_deadlines(request_type: str, received_at: str, holidays: list | None = 
     - complete_by: cộng số ngày theo lịch của DSAR_RULES, cộng thêm phần gia hạn nếu extended.
     Loại yêu cầu lạ thì ném ValueError. Ngày tính theo UTC để bài kiểm ổn định.
     """
-    raise NotImplementedError("TODO S14: dsar_deadlines")
+    if request_type not in DSAR_RULES:
+        raise ValueError(f"Loại yêu cầu lạ: {request_type!r}")
+    received = parse_utc(received_at)
+    off = set(holidays or [])
+    respond, counted = received, 0
+    while counted < 2:
+        respond += timedelta(days=1)
+        if respond.weekday() < 5 and respond.date().isoformat() not in off:
+            counted += 1
+    days, extension = DSAR_RULES[request_type]
+    complete = received + timedelta(days=days + (extension if extended else 0))
+    return {"respond_by": utc(respond), "complete_by": utc(complete)}

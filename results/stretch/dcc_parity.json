@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "case": "minor_rename",
+      "candidate": "minor_rename.odcs.yaml",
+      "core": "BLOCK",
+      "core_reason": "BREAKING_REQUIRES_MAJOR",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "junit": "dcc_minor_rename.xml",
+      "rows": 4,
+      "breaking_output": "ies.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.pending.value         │ pending   │           │ Removed allowed values at      │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.refunded              │           │           │ Removed contract at            │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.refunded.value        │ refunded  │           │ Removed allowed values at      │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.logicalType                │ string    │           │ Removed type at                │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.required                   │ True      │           │ Removed requiredness at        │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Updated │ untested  │ version                                                    │ 1.4.0     │ 1.5.0     │ Changed contract at version    │\n│          │         │           │                                                            │           │           │ from '1.4.0' to '1.5.0'        │\n└──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴───────────┴────────────────────────────────┘"
+    },
+    {
+      "case": "major_unapproved",
+      "candidate": "major.odcs.yaml",
+      "core": "BLOCK",
+      "core_reason": "MISSING_CONSUMER_APPROVAL",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "junit": "dcc_major_unapproved.xml",
+      "rows": 4,
+      "breaking_output": "ies.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.pending.value         │ pending   │           │ Removed allowed values at      │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.refunded              │           │           │ Removed contract at            │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.refunded.value        │ refunded  │           │ Removed allowed values at      │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.logicalType                │ string    │           │ Removed type at                │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.required                   │ True      │           │ Removed requiredness at        │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Updated │ untested  │ version                                                    │ 1.4.0     │ 2.0.0     │ Changed contract at version    │\n│          │         │           │                                                            │           │           │ from '1.4.0' to '2.0.0'        │\n└──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴───────────┴────────────────────────────────┘"
+    },
+    {
+      "case": "major_approved",
+      "candidate": "major.odcs.yaml",
+      "core": "PASS",
+      "core_reason": "MIGRATION_VERIFIED",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "junit": "dcc_major_approved.xml",
+      "rows": 4,
+      "breaking_output": "ies.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.pending.value         │ pending   │           │ Removed allowed values at      │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.refunded              │           │           │ Removed contract at            │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.enum.refunded.value        │ refunded  │           │ Removed allowed values at      │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.logicalType                │ string    │           │ Removed type at                │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Removed │           │ schema.orders.properties.status.required                   │ True      │           │ Removed requiredness at        │\n│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │\n│ INFO     │ Updated │ untested  │ version                                                    │ 1.4.0     │ 2.0.0     │ Changed contract at version    │\n│          │         │           │                                                            │           │           │ from '1.4.0' to '2.0.0'        │\n└──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴───────────┴────────────────────────────────┘"
+    }
+  ],
+  "explanation": "datacontract-cli chỉ so cấu trúc/schema (breaking) và kiểm dữ liệu khớp hợp đồng (ci). Nó không biết registry phê duyệt của consumer, digest candidate hay migration, nên cùng một candidate 2.0.0 có thể đạt ở DCC nhưng bị cổng core chặn MISSING_CONSUMER_APPROVAL; ngược lại breaking của DCC báo khác biệt ở cả ca đã được phê duyệt. Cổng core là nơi quyết định công bố, DCC là bằng chứng kỹ thuật bổ sung."
+}

@@ -21,7 +21,43 @@ def replay(events, url, out):
 
     Khi bị kẹt, xem docs/PSEUDOCODE.md và Ch7 s75–s82.
     """
-    raise NotImplementedError("TODO S4: replay")
+    from urllib.error import HTTPError
+
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        raise ValueError("URL Marquez phải là http hoặc https")
+    rows = read_jsonl(events)
+    for event in rows:
+        validate(event)  # dừng trước khi gửi nếu có event sai schema
+    codes = []
+    for event in rows:
+        request = Request(url, data=canonical(event).encode("utf-8"), method="POST",
+                          headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(request, timeout=30) as response:
+                codes.append(response.status)
+        except HTTPError as error:
+            raise RuntimeError(f"Marquez trả HTTP {error.code} cho run "
+                               f"{event['run']['runId']} ({event['eventType']})") from error
+        if codes[-1] not in (200, 201):
+            raise RuntimeError(f"Mã HTTP ngoài 200/201: {codes[-1]}")
+    # Đọc lại job từ API để đối chiếu run ID với events.jsonl.
+    api = f"{parts.scheme}://{parts.netloc}{parts.path.rsplit('/lineage', 1)[0]}"
+    with urlopen(f"{api}/namespaces/{quote(NAMESPACE, safe='')}/jobs?limit=100", timeout=30) as response:
+        listed = json.load(response).get("jobs", [])
+    expected = {}
+    for event in rows:
+        expected[event["job"]["name"]] = event["run"]["runId"]
+    jobs = []
+    for job in sorted(listed, key=lambda item: item["name"]):
+        latest = (job.get("latestRun") or {}).get("id")
+        jobs.append({"name": job["name"], "latest_run_id": latest,
+                     "events_run_id": expected.get(job["name"]),
+                     "run_id_matches": latest == expected.get(job["name"]),
+                     "inputs": sorted(d["name"] for d in job.get("inputs", [])),
+                     "outputs": sorted(d["name"] for d in job.get("outputs", []))})
+    write_json(out, {"url": url, "events": len(rows), "http_codes": codes, "jobs": jobs})
+    return codes
 
 
 if __name__ == "__main__":
