@@ -36,17 +36,15 @@ Thứ tự ưu tiên khi bị chậm: CP1 → CP2 → CP3 → CP5 → CP4. Mỗi
 
 ## 3. Những gì đã thực hiện
 
-> Phần này để học viên tự cập nhật sau mỗi mốc.
+Bài làm có sự hỗ trợ của AI (Claude Code), theo thông báo cho phép của giảng viên; mức dùng AI được khai báo trong `submission/REFLECTION.md`.
 
-| Mốc | Trạng thái | Ghi chú / bằng chứng |
-|---|---|---|
-| CP0 | ☐ Chưa làm | |
-| CP1 | ☐ Chưa làm | |
-| CP2 | ☐ Chưa làm | |
-| CP3 | ☐ Chưa làm | |
-| CP4 | ☐ Chưa làm | |
-| CP5 | ☐ Chưa làm | |
-| CP6 | ☐ Chưa làm | |
-| Stretch | ☐ Chưa chọn | |
-
-Đến thời điểm tạo file (2026-12-04), repo vẫn ở trạng thái starter: các hàm trong `starter/` vẫn còn TODO và `submission/` còn trống.
+| Mốc | Trạng thái | Đã làm gì | Bằng chứng |
+|---|---|---|---|
+| CP0 | ✅ | Tạo `.venv`, cài gói theo phiên bản ghim, chạy preflight và baseline: Gold "ngây thơ" cộng O-1042 thành 480.000 VND | `results/preflight.json`, `results/baseline.json` |
+| CP1 | ✅ 13/13 test | Viết 6 truy vấn Q01–Q06 trong `quality.sql`: đối soát ledger/snapshot bằng LEFT JOIN + `IS DISTINCT FROM` (thiếu dòng đối chứng cũng là lỗi), ký tự trắng bằng regex `\s*`, kiểm cờ kiểu gốc `amount_is_integer`, đếm khóa trùng, biên trễ 0–300 s. `summarize_rule` khử trùng ID, `NO_DATA` khi mẫu số 0, so ngưỡng bằng nhân chéo; `decide_action` chọn mức nặng nhất PASS < WARN < QUARANTINE < HOLD | `results/quality.json` |
+| CP2 | ✅ 12/12 test | `validate_envelope` kiểm 7 mã lỗi theo đúng thứ tự (loại boolean khỏi `source_seq`); `deduplicate` gom theo `(order_id, source_seq)`: khác payload thì cách ly cả nhóm, cùng payload thì giữ lần nhận sớm nhất `(ingest_ts, ingest_id)`; `reconcile` trả HOLD theo thứ tự UPSTREAM_HOLD → EMPTY_SILVER → GROUP_MISMATCH, còn lại PUBLISH | `results/gate.json` (ca hold giữ `gold-prev`, mã thoát 2), `results/integration.json`, `results/quarantine.jsonl` |
+| CP3 | ✅ 16/16 test | `classify_changes` so cột chung (kiểu, required, enum, mô tả, classification) và khóa chính; `required_bump`; `contract_gate` kiểm lần lượt version → phê duyệt gắn SHA-256 candidate → migration → fixture. Thêm bước CI chạy CLI tin cậy trong `base/`, đọc candidate từ `../head/` | `results/ci/results.xml` (BLOCK, BLOCK, PASS), `.github/workflows/contracts.yml` |
+| CP4 | ✅ 8/8 test | `build_run_event` chỉ gắn output + `columnLineage` khi COMPLETE; `trace_impact` chỉ nhận run có đúng START → COMPLETE cùng job, khử cạnh trùng, tính coverage và phân CONFIRMED/POSSIBLE_IMPACT bằng hai lượt BFS | `results/lineage/{deck,full,hold}/` (deck 2/3, full 3/3) |
+| CP5 | ✅ 10/10 test | Regex email, di động VN, CCCD (kiểm mã tỉnh) với lookaround để lấy span độc lập (precision = recall = 1,0); `classify_columns`; PDP `decide` từ chối mặc định theo 5 lý do; PEP `read_orders` không chạy SQL khi deny; view che email `n***@domain`; gắn nhãn cột trong `customers.odcs.yaml` theo `docs/POLICY.md` | `results/pii.json`, `results/access.json` (2 allow / 6 deny), `results/audit.jsonl` |
+| CP6 | ✅ | `run.py test` 88 passed (26 stretch skipped), `run.py all` trả 0, `evaluate.py` **điểm D 85/85**, `submit-check` và `labkit` báo sẵn sàng nộp; viết `REPORT.md` (R1–R5) và `REFLECTION.md` | `results/score_public.json`, `submission/` |
+| Stretch | ☐ Chưa làm | | |
