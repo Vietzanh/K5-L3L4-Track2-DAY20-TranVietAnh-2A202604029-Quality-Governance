@@ -27,7 +27,21 @@ def validate_envelope(raw: object) -> str | None:
     if not isinstance(source, dict):
         return "MISSING_SOURCE"
     # parse_utc(value) báo ValueError khi mốc không phải ISO 8601 UTC có Z.
-    raise NotImplementedError("TODO CP2: validate_envelope")
+    order_id = after.get("order_id")
+    if not isinstance(order_id, str) or not order_id.strip():
+        return "EMPTY_ORDER_ID"
+    seq = source.get("source_seq")
+    if isinstance(seq, bool) or not isinstance(seq, int) or not 0 <= seq < 2**63:
+        return "BAD_SOURCE_SEQ"
+    for value in (after.get("event_at"), raw.get("ingest_ts")):
+        try:
+            parse_utc(value)
+        except (ValueError, TypeError):
+            return "BAD_TIMESTAMP"
+    ingest_id = raw.get("ingest_id")
+    if not isinstance(ingest_id, str) or not ingest_id.strip():
+        return "BAD_INGEST_ID"
+    return None
 
 
 def deduplicate(events: list[Event]) -> DedupResult:
@@ -38,7 +52,17 @@ def deduplicate(events: list[Event]) -> DedupResult:
 
     Khi bị kẹt, xem docs/PSEUDOCODE.md và Ch4 s32–s44.
     """
-    raise NotImplementedError("TODO CP2: deduplicate")
+    kept, replayed, quarantined = [], [], []
+    groups = group_by_key(events)
+    for key in sorted(groups):
+        group = sorted(groups[key], key=lambda e: (e.ingest_ts, e.ingest_id))
+        if len({event.payload for event in group}) > 1:
+            # Cùng khóa nguồn nhưng khác payload nghiệp vụ: xung đột, cách ly cả nhóm.
+            quarantined.extend(event.ingest_id for event in group)
+        else:
+            kept.append(group[0])
+            replayed.extend(event.ingest_id for event in group[1:])
+    return DedupResult(kept, sorted(replayed), sorted(quarantined))
 
 
 def reconcile(con: DuckDBPyConnection, candidate_id: str, cutoff: datetime) -> GateResult:
@@ -52,4 +76,12 @@ def reconcile(con: DuckDBPyConnection, candidate_id: str, cutoff: datetime) -> G
 
     Khi bị kẹt, xem docs/PSEUDOCODE.md và Ch4 s32–s44.
     """
-    raise NotImplementedError("TODO CP2: reconcile")
+    upstream_hold, silver_count, group_diffs = compare_groups(con, candidate_id, cutoff)
+    if upstream_hold:
+        return GateResult("HOLD", "UPSTREAM_HOLD")
+    if silver_count == 0:
+        return GateResult("HOLD", "EMPTY_SILVER")
+    if group_diffs:
+        order_diffs = compare_orders(con, candidate_id, cutoff)
+        return GateResult("HOLD", "GROUP_MISMATCH", group_diffs, order_diffs)
+    return GateResult("PUBLISH", "RECONCILED")
